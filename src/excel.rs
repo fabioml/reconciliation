@@ -1,6 +1,7 @@
 use umya_spreadsheet::{self, Workbook, Worksheet};
 use std::{path::Path};
-use crate::*;
+use crate::utils::*;
+use crate::entities::*;
 
 pub struct Excel{
     path: String,

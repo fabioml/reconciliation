@@ -1,6 +1,7 @@
 
 use std::{fs::File, io::{BufRead, BufReader}, path::Path};
-use crate::*;
+use crate::utils::*;
+use crate::entities::*;
 
 pub struct Csv{
     path: String,

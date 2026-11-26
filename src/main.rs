@@ -2,7 +2,7 @@ use reconciliation::*;
 
 use excel::Excel;
 use csv::Csv;
-use control::doit;
+use model::doit;
 
 fn main() {
     let mut e= Excel::new("/tmp/btg.xlsx");
