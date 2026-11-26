@@ -3,65 +3,47 @@ use crate::*;
 pub fn doit(excel: &Vec<Lancamento>, csv:&Vec<Lancamento> ) -> Vec<ItemReconciliado>{
     let mut awser: Vec<ItemReconciliado> = Vec::new();
     excel.iter().for_each(|f|{
-        if let Some(csv_element) = 
-        csv.iter().find(|c| {
+        let codigo = csv.iter().find(|c| {
             f.data == c.data && 
             f.valor == c.valor && 
             !awser.iter().any(|a| a.csv == c.numero_linha)  
-        }){
-            awser.push(ItemReconciliado{
-                csv:csv_element.numero_linha,
-                excel:f.numero_linha,
-                codigo: Codigo::Exato("Exato".to_string())
-            });
-        }
-        else{
-            if let Some(csv_element) = 
-            csv.iter().find(|c| {
-                f.data.abs_diff(c.data) < Days::new(4) && //até 3 dias de diferenca
-                f.valor == c.valor && 
-                !awser.iter().any(|a| a.csv == c.numero_linha)  
-            }){
+        }).map(|c|(c.numero_linha,Codigo::Exato("Exato".to_string())))
+            .or_else(||
+                csv.iter().find(|c| {
+                    f.data.abs_diff(c.data) < Days::new(4) && //até 3 dias de diferenca
+                    f.valor == c.valor && 
+                    !awser.iter().any(|a| a.csv == c.numero_linha) 
+                }).map(|c|(c.numero_linha, Codigo::DataProxima("Data proxima".to_string())))
+                    .or_else(|| 
+                        csv.iter().find(|c| {
+                            f.valor == c.valor && 
+                            !awser.iter().any(|a| a.csv == c.numero_linha)  
+                        }).map(|c|(c.numero_linha,Codigo::DataDiferente("Data diferente".to_string())))
+                            .or_else(||
+                                csv.iter().find(|c| {
+                                    (f.valor - c.valor).abs()<=CENTAVOS_DIFERENCA && 
+                                    !awser.iter().any(|a| a.csv == c.numero_linha)})
+                                    .map(|c|(c.numero_linha,Codigo::Centavos("Dife centavos".to_string())))
+                            )
+                    )
+            );
+        match codigo {
+            Some(numero_codigo)=>{
                 awser.push(ItemReconciliado{
-                    csv:csv_element.numero_linha,
+                    csv:numero_codigo.0,
                     excel:f.numero_linha,
-                    codigo: Codigo::DataProxima("Data proxima".to_string())
+                    codigo:numero_codigo.1 
+                });
+            },
+            None => {
+                awser.push(ItemReconciliado{
+                    csv:-1,
+                    excel:f.numero_linha,
+                    codigo: Codigo::NaoEncontradoExcel("Nao Excel".to_string())
                 });
             }
-            else{
-                if let Some(csv_element) = 
-                csv.iter().find(|c| {
-                    f.valor == c.valor && 
-                    !awser.iter().any(|a| a.csv == c.numero_linha)  
-                }){
-                    awser.push(ItemReconciliado{
-                        csv:csv_element.numero_linha,
-                        excel:f.numero_linha,
-                        codigo: Codigo::DataDiferente("Data diferente".to_string())
-                    });
-                }
-                else{
-                    if let Some(csv_element) = 
-                    csv.iter().find(|c| {
-                        (f.valor - c.valor).abs()<=CENTAVOS_DIFERENCA && 
-                        !awser.iter().any(|a| a.csv == c.numero_linha)  
-                    }){
-                        awser.push(ItemReconciliado{
-                            csv:csv_element.numero_linha,
-                            excel:f.numero_linha,
-                            codigo: Codigo::Centavos("Dife centavos".to_string())
-                        });
-                    }
-                    else{
-                        awser.push(ItemReconciliado{
-                            csv:-1,
-                            excel:f.numero_linha,
-                            codigo: Codigo::NaoEncontradoExcel("Nao Excel".to_string())
-                        });
-                    }
-                }
-            }
         }
+
     });
     if let Some(not_match) = csv.iter().find(|c| !awser.iter().any(|a| a.csv == c.numero_linha)){
         awser.push(ItemReconciliado{
